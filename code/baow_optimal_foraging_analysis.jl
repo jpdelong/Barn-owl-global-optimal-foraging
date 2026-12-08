@@ -13,9 +13,14 @@ using CategoricalArrays
 using LinearAlgebra
 
 pwd() # check and confirm you are in the directory
-dir = "C:/Users/93652672/OneDrive - University of Nebraska/Documents/GitHub/OSPrey-database/Barn owl optimal foraging manuscript/"
+dir = "C:/Users/93652672/OneDrive - University of Nebraska/Documents/GitHub/Barn-owl-global-optimal-foraging/"
 
 cd(dir)
+
+# because the data are in folders, set up this subfolder path
+const PROJECT_ROOT = dirname(@__DIR__)
+const DIET_DATA = joinpath(PROJECT_ROOT, "main diet data")
+const AUX_DATA = joinpath(PROJECT_ROOT, "auxiliary data")
 
 # to create the environment, in the pkg repl (]), type generate BarnOwlGlobalDiet
 # to activate the environment, in the pkg repl (]), type activate BarnOwlGlobalDiet
@@ -25,7 +30,7 @@ colorgrad = cgrad(:roma, 10, categorical = true, scale = :exp)
 # =============================================================================
 ############# step 1, determine the body mass - density scaling relationship
 # =============================================================================
-df_density = CSV.read("Dataset_density2.csv",DataFrame) # read in density data
+df_density = CSV.read(joinpath(AUX_DATA, "Dataset_density2.csv"),DataFrame) # read in density data
 df_density = df_density[findall(df_density.Order .!= "NA"),:] # drop everything that is rows with just NA
 
 # open up a vector to hold the body masses
@@ -33,7 +38,7 @@ number_rows = size(df_density,1)
 masses = zeros(Float64,number_rows)
 
 # read in the body masses to pair with the densities
-df_bodymass = CSV.read("Dataset_predictions.csv",DataFrame) # read in density data
+df_bodymass = CSV.read(joinpath(AUX_DATA, "Dataset_predictions.csv"),DataFrame) # read in density data
 
 # cycle through the density dataset and pass in the mammal body mass
 for i = 1:number_rows
@@ -63,10 +68,10 @@ mainr2 = r2(density_model_2)
 ###### step 2, read in the barn owl diets
 # =============================================================================
 
-df_baow = CSV.read("BarnOwlDiets_20.csv",DataFrame) # read in diet data
+df_baow = CSV.read(joinpath(DIET_DATA, "BarnOwlDiets_20.csv"),DataFrame) # read in diet data
     deleteat!(df_baow, df_baow.DataSet .== 2255) # there's one dataset (#2255) that was done without individuals
 
-df_meta = CSV.read("BarnOwlMeta_20.csv",DataFrame) # read in diet data
+df_meta = CSV.read(joinpath(DIET_DATA, "BarnOwlMeta_20.csv"),DataFrame) # read in diet data
     deleteat!(df_meta, df_meta.DataSet .== 2255) # there's one dataset (#2255) that was done without individuals
 
 minimum(df_meta.Num_obs)
@@ -436,8 +441,8 @@ f_ranks
         
         text!(ax_dens,(2,19.5), text = "A")
 
+        save("Density_count_correlations.png",f_ranks)
         #using CairoMakie
-
         save("Density_count_correlations.pdf",f_ranks)
 
 # ===================================================
@@ -473,10 +478,12 @@ diversity_test = Figure()
     ax_div = Axis(diversity_test[1, 1], xlabel = "log10 Richness of rodents and true insectivores", ylabel = "log10 Species richness in diet")
     a1 = scatter!(ax_div, df_meta_subset.l_re, df_meta_subset.l_ns, color = colorgrad[8], alpha=0.4)
 
-    band!(ax_div,new_x.l_re,lower[:],upper[:], color = (:gray, 0.2))
-    rod = lines!(ax_div,new_x.l_re, yhat, linewidth = 2, color = :black)
+    new_x = collect(xgrid)
+    band!(ax_div,new_x,lower[:],upper[:], color = (:gray, 0.2))
+    rod = lines!(ax_div,new_x, yhat, linewidth = 2, color = :black)
 
     save("Prey_richness.png",diversity_test)
+    save("Prey_richness.pdf",diversity_test)
 
 # ===================================================
 # try to explain variation in density slopes
