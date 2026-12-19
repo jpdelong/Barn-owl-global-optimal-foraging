@@ -177,7 +177,6 @@ observed_largest_prey_freq = zeros(Float64, howmanystudies)
 NE_rate = Array{Union{Float64,Missing}}(missing, howmanystudies)
 sum_R = zeros(Float64, howmanystudies)
 NumPositiveInStudy = zeros(Float64, howmanystudies)
-family_matrix = zeros(Float64, howmanystudies,size(sums_by_family,1))
 
 # ==========================================================================================
 ###### step 4, # cycle through the datasets to generate ranks, slopes, and diversity metrics
@@ -260,7 +259,7 @@ for gg = 1:length(candidate_h) # in this loop, run through different guess for h
             # then calculate the rank of prey by body mass, highest to lowest
             df_ranked = transform!(sort(df_ranked, :PreyMass), :PreyMass, :PreyMass => eachindex => :MassRank)
 
-            # APPROACH 2 -- do regressions between ranks
+            # Do regressions between ranks
                 # make and plot a least-squares line for the count-density rank relationship
                 lsline_count = lm(@formula(CountRank ~ DensRank), df_ranked) # regression
                 new_x_for_lsline = DataFrame(DensRank = 1:1:maximum(df_ranked.DensRank)) # make new x
@@ -281,7 +280,7 @@ for gg = 1:length(candidate_h) # in this loop, run through different guess for h
 
                 pval_dens[i] = coeftable(lsline_count).cols[4][2]
 
-            # APPROACH 3 -- check each prey for optimality
+            # Check each prey for optimality
             mean_ppp = mean(skipmissing(df_meta.PreyPerPellet))
             sum_R[i] = sum(df_diet.Density)
             p3 = df_meta.PreyPerPellet[i]
@@ -291,8 +290,6 @@ for gg = 1:length(candidate_h) # in this loop, run through different guess for h
                 baow_a = -p3 / (p3 * sum_R[i] * (baow_h - 1))
                 baow_a_store[i] = baow_a
             end
-            # gotta use the dens sorted prey base in the simulation to make a match with the simulated diet ranks
-            df_ranked2 = sort(df_ranked, :DensRank) 
 
             println(i)
             if !ismissing(p3)
@@ -324,10 +321,6 @@ for gg = 1:length(candidate_h) # in this loop, run through different guess for h
                     OptForTests = hcat(OptForTests, DietTests')
                     
                 end
-
-                #number_prey_meeting_rule[i] = sum((NE_prey .- NE_rate[i]) .> 0) # just a simple tally of test outcome
-                #number_prey_testing_rule[i] = length(NE_prey) # total number of prey tested
-
             end
         end
     end
@@ -367,7 +360,7 @@ dataout = DataFrame(cand_h = candidate_h,
     prop_meeting_rule = prop_prey_meeting_rule)
 varied_h_results = CSV.write("Vary_h_results.csv", dataout)
 
-# if you want to read back in the varied h results
+# if you want to read back in the varied h results, only if you have run the sequence of h's first though
 varied_h_results = CSV.read("Vary_h_results.csv",DataFrame) # read in density data
 # ====================================================================
 
@@ -386,8 +379,6 @@ save("Net_energy_return_of_prey_log.png",f_net_energy)
 using CairoMakie
 save("Net_energy_return_of_prey_log.pdf",f_net_energy)
 
-# ===================================================
-
 # ====================================================================
 # Plot h against the proportion of diet matching the rule - Figure 2
 # only works if you have run the whole vector of candidate h's
@@ -402,24 +393,6 @@ save("Net_energy_return_of_prey_log.pdf",f_net_energy)
         text!(ax_h,(0.02+0.001,0.25), text = "Estimated handling time")
         text!(ax_h,(0.185,0.98), text = "B")
     save("VariationInH.png",f_h_by_OF)
-
-# ====================================================================
-# Plot the body mass distribution of prey at the species level
-# ====================================================================
-df_mass_by_species = combine(groupby(df_baow, :PreyScientificName), :PreyMass .=> mean)
-
-f_miss_dist = Figure()
-    ax_mass_dist = Axis(f_miss_dist[1, 1], xlabel = "Body mass (g)", ylabel = "Frequency")
-    hist!(log10.(df_mass_by_species.PreyMass_mean), color = :white, strokewidth = 1, strokecolor = colorgrad[8])
-# ====================================================================
-
-# ===================================================================
-# coming back to the rank difference against prey body mass figure # not using this figure
-# ===================================================================
-# plot a horizontal line at 0
-lines!(ax_mass_rank,2:4e3,0:0,color = :black, linewidth=2)
-    save("Body_size_relative_freqs.png",f_mass_rank)
-# ===================================================
 
 # ===============================================================
 # coming back to the density and mass rank correlations figure
